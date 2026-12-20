@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wear Today design plan</title>
+<meta name="claude:search" content="Design system and screen plan for Wear Today, a phone outfit app that keeps a photo closet, reads the weather and calendar, and suggests a colour-matched outfit each morning. Shows the palette, type scale, spacing, component states, phone screen mock-ups, the user journey and the outfit rules. Like a style guide and product spec for a wardrobe or outfit-planner app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fafaf7,#0e0e10);
+--ink:light-dark(#141317,#f2f0ec);
+--soft:light-dark(#5d5a63,#a9a5ae);
+--line:light-dark(#e4e1db,#2a292e);
+--card:light-dark(#ffffff,#18171b);
+--stone:light-dark(#ece8e2,#222126);
+--coral:light-dark(#f2482a,#ff6a4d);
+--onCoral:#ffffff;
+--field:light-dark(#141317,#141317);
+--fieldInk:#f2f0ec;
+--ok:light-dark(#1f7a4d,#4fd08f);
+--err:light-dark(#c0271a,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,7vw,64px)}
+h2{font-size:clamp(32px,4.5vw,44px);margin-bottom:12px}
+h3{font-size:26px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:64px 0;border-top:1px solid var(--line)}
+.lead{font-size:18px;color:var(--soft)}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:14px 20px;border-bottom:1px solid var(--line);font-size:14px}
+nav a{color:var(--ink);text-decoration:none;padding:8px 0}
+nav a:hover{color:var(--coral)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:6px}
+html{scroll-padding-top:72px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:5}}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:78vh}
+.hero .copy{padding:56px 20px 56px max(20px,calc((100vw - 1240px)/2 + 20px));display:flex;flex-direction:column;justify-content:center;gap:18px}
+.hero .art{background:var(--field);color:var(--fieldInk);display:grid;place-items:center;padding:40px 20px}
+.decide{background:var(--stone);border-radius:14px;padding:18px 20px}
+.decide b{display:block;margin-bottom:4px}
+.note{font-size:13px;color:var(--soft)}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.hero .copy{padding:40px 20px}}
+
+/* phone */
+.phone{width:290px;max-width:100%;aspect-ratio:9/19;background:var(--bg);color:var(--ink);border-radius:42px;border:10px solid #000;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 60px rgba(0,0,0,.35);font-size:13px}
+.ph-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px;font-weight:600}
+.ph-body{flex:1;padding:4px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.ph-tabs{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:9px 0 14px;font-size:11px;color:var(--soft)}
+.ph-tabs .on{color:var(--ink);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--stone);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.avatar{background:var(--stone);border-radius:18px;flex:1;display:grid;place-items:center;position:relative;min-height:0}
+.avatar svg{height:96%;width:auto}
+.why{font-size:12px;color:var(--soft);line-height:1.4}
+.btn{font:600 15px Inter,sans-serif;border:0;border-radius:14px;padding:13px 18px;min-height:48px;cursor:pointer;background:var(--coral);color:var(--onCoral);transition:transform .12s ease,filter .12s ease}
+.btn.sec{background:var(--stone);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.4;cursor:not-allowed;transform:none}
+.btn.loading{position:relative;color:transparent}
+.btn.loading::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--onCoral);border-right-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1;padding:10px;min-height:42px;font-size:13px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.tile{aspect-ratio:3/4;border-radius:10px;background:var(--stone);display:grid;place-items:center;position:relative}
+.tile i{position:absolute;bottom:5px;left:5px;display:flex;gap:2px}
+.tile i b{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+
+/* palette */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.sw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.sw div{height:96px}
+.sw p{padding:10px 12px;margin:0;font-size:13px}
+.sw p b{display:block;font-size:15px}
+
+.type-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.type-row span{font-size:13px;color:var(--soft)}
+
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:flex;align-items:center;gap:12px;font-size:14px}
+.bar i{display:block;height:14px;background:var(--coral);border-radius:3px}
+.bar span{width:70px;color:var(--soft)}
+
+.states{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+.states figure{margin:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.states figcaption{font-size:13px;color:var(--soft)}
+
+.screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:36px 24px;justify-items:center}
+.screen-cap{max-width:290px;margin-top:14px}
+.screen-cap h3{font-size:24px}
+.screen-cap p{font-size:14px;color:var(--soft)}
+
+.steps{counter-reset:s;display:grid;gap:12px;padding:0;margin:0;list-style:none}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.steps li::before{counter-increment:s;content:counter(s);width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.steps b{display:block}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.box ul{margin:8px 0 0;padding-left:18px}.box li{margin-bottom:6px}
+.wheel{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.wheel b{width:34px;height:34px;border-radius:50%;display:block;border:1px solid var(--line)}
+.end{background:var(--field);color:var(--fieldInk);padding:64px 0}
+.end h2{color:var(--fieldInk)}
+.end .lead{color:#c9c5cc}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Sections">
+<a href="#look">Look</a><a href="#palette">Colour</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#states">States</a><a href="#screens">Screens</a><a href="#journey">Journey</a><a href="#engine">Outfit rules</a><a href="#a11y">Accessibility</a><a href="#stack">Stack</a>
+</nav>
+
+<header class="hero" id="look">
+<div class="copy">
+<h1>Wear Today: one tap from waking up to dressed.</h1>
+<p class="lead">Your closet lives in your phone as photos with their tags. Each morning the app reads the weather where you are and your Google Calendar, then dresses your avatar in one colour-matched outfit, with one line on why it works.</p>
+<div class="decide"><b>What this page asks of you</b>Look at the colours, type and five screens. If the look feels right, I'll start building the closet next.</div>
+<p class="note">The outfit, events and weather on the mock-ups are sample content.</p>
+</div>
+<div class="art">
+<div class="phone" role="img" aria-label="Today screen: avatar wearing a navy overshirt, white tee, grey chinos and white sneakers, with weather and calendar chips">
+<div class="ph-top"><span>Sunday, Dec 20</span><span>☁ 9°</span></div>
+<div class="ph-body">
+<div class="chips"><span class="chip">Feels 6° · light rain at 5 PM</span><span class="chip">Dinner 7 PM</span></div>
+<div class="avatar" id="heroAvatar"></div>
+<div class="why">Navy and grey keep it calm, white lifts it. The overshirt layers off when the dinner room warms up.</div>
+<div class="row2"><button class="btn sec" type="button">Swap</button><button class="btn" type="button">Wearing it</button></div>
+</div>
+<div class="ph-tabs"><span class="on">Today</span><span>Closet</span><span>Me</span></div>
+</div>
+</div>
+</header>
+
+<section id="palette"><div class="wrap">
+<h2>Colour: your clothes are the colour</h2>
+<p class="lead">The app itself stays black, white and warm stone so your clothes carry all the colour. One coral accent marks the single action on each screen.</p>
+<div class="swatches" id="swatches"></div>
+<p class="note" style="margin-top:14px">Dark mode keeps the same roles at night: near-black ground, warm white ink, a brighter coral. All text pairs pass WCAG AA (4.5:1 or more).</p>
+</div></section>
+
+<section id="type"><div class="wrap">
+<h2>Type: editorial headline, quiet interface</h2>
+<p class="lead">Instrument Serif gives the morning headline a fashion-magazine voice. Inter does every label, button and number, because it stays sharp at small sizes on iPhone.</p>
+<div id="typeScale"></div>
+</div></section>
+
+<section id="spacing"><div class="wrap">
+<h2>Spacing: an 8-point grid with a 4-point half step</h2>
+<p class="lead">Every gap is one of these steps. Corners are 10px on tiles, 14px on buttons and 18px on the avatar card. Touch targets are 44px or larger.</p>
+<div class="bars" id="spaceBars"></div>
+</div></section>
+
+<section id="states"><div class="wrap">
+<h2>States and micro-interactions</h2>
+<p class="lead">Every control shows what it is doing. Press shrinks it slightly, loading replaces the label with a spinner, and success shows a short tick with a light haptic tap on iPhone.</p>
+<div class="states">
+<figure><button class="btn" type="button">Wearing it</button><figcaption>Default</figcaption></figure>
+<figure><button class="btn" type="button" style="filter:brightness(1.06)">Wearing it</button><figcaption>Hover / focus</figcaption></figure>
+<figure><button class="btn" type="button" style="transform:scale(.97)">Wearing it</button><figcaption>Pressed</figcaption></figure>
+<figure><button class="btn loading" type="button" aria-busy="true">Wearing it</button><figcaption>Loading</figcaption></figure>
+<figure><button class="btn" type="button" style="background:var(--ok)">✓ Logged</button><figcaption>Success</figcaption></figure>
+<figure><button class="btn" type="button" disabled>Save item</button><figcaption>Disabled</figcaption></figure>
+<figure><button class="btn sec" type="button">Swap</button><figcaption>Secondary</figcaption></figure>
+<figure><button class="btn ghost" type="button">Skip</button><figcaption>Ghost</figcaption></figure>
+</div>
+<div class="cols" style="margin-top:32px">
+<div class="box"><h3>Motion</h3><ul>
+<li>Swap: the changed item cross-fades on the avatar in 220 ms; the others stay still.</li>
+<li>New outfit: items drop onto the avatar top to bottom, 60 ms apart.</li>
+<li>Add item: the photo shrinks into its closet tile so you see where it went.</li>
+<li>All motion turns off when iPhone's Reduce Motion is on.</li></ul></div>
+<div class="box"><h3>Feedback</h3><ul>
+<li>Reading a tag shows a skeleton of the item card, filled field by field.</li>
+<li>Errors say what happened and the one fix, in red text with an icon, never colour alone.</li>
+<li>Undo for 5 seconds after deleting an item, instead of a confirm dialog.</li>
+<li>Offline: the closet and today's outfit still open; weather shows its last time.</li></ul></div>
+</div>
+</div></section>
+
+<section id="screens"><div class="wrap">
+<h2>Five screens, three tabs</h2>
+<p class="lead">Today, Closet and Me sit on a bottom tab bar within thumb reach. Adding an item is one coral button on Closet.</p>
+<div class="screens" id="screens"></div>
+</div></section>
+
+<section id="journey"><div class="wrap">
+<h2>The journey: first outfit in under five minutes</h2>
+<ol class="steps">
+<li><div><b>Open the app and add it to your Home Screen</b>A one-screen welcome shows Safari's Share then Add to Home Screen, with a picture of each tap.</div></li>
+<li><div><b>Take one full-body photo</b>The app cuts out the background on your phone and makes it your avatar. You can retake it any time from Me.</div></li>
+<li><div><b>Add five items</b>For each: photo of the item, photo of its tag. Type, colours, material and warmth fill in by themselves; you only confirm. A counter shows "3 of 5 for your first outfit".</div></li>
+<li><div><b>Allow location and connect Google Calendar</b>Asked only at the moment they're used, each with one line on why. Both can be skipped; the outfit then uses mild weather and a casual day.</div></li>
+<li><div><b>Every morning after that</b>Open, see the outfit, tap "Wearing it" or "Swap". Logging what you wore stops repeats.</div></li>
+</ol>
+</div></section>
+
+<section id="engine"><div class="wrap">
+<h2>How the outfit is picked</h2>
+<p class="lead">Four filters, then a colour score. Every pick comes with its reason so you can trust or override it.</p>
+<div class="cols">
+<div class="box"><h3>1. Weather</h3><p>Each item has a warmth score from 1 to 5. The feels-like temperature sets how much warmth the layers must add up to. Rain brings water-resistant shoes and a jacket.</p></div>
+<div class="box"><h3>2. Calendar</h3><p>The most formal event of the day sets the dress level: casual, smart casual or formal. Words like "interview", "wedding" or "client" raise it; "gym" adds a bag note.</p></div>
+<div class="box"><h3>3. Rotation</h3><p>Items worn in the last few days score lower, so the closet gets used fairly and nothing repeats two days in a row.</p></div>
+<div class="box"><h3>4. Colour harmony</h3><p>Colours are read from your photos. The safest base is neutrals with at most one accent; the score also rewards tonal looks and complementary pairs.</p>
+<div class="wheel" id="wheel" aria-label="Neutral and accent colour examples"></div></div>
+</div>
+</div></section>
+
+<section id="a11y"><div class="wrap">
+<h2>Accessibility</h2>
+<div class="cols">
+<div class="box"><ul>
+<li>Text contrast 4.5:1 or more in both modes; coral buttons use white bold text.</li>
+<li>Every colour dot also has its name, like "navy", for VoiceOver and colour-blind users.</li>
+<li>Targets 44px or larger; the main action sits in the bottom third of the screen.</li></ul></div>
+<div class="box"><ul>
+<li>Text follows iPhone's Larger Text setting up to 200% without clipping.</li>
+<li>Tab bar is a real navigation landmark; the avatar has a written outfit description.</li>
+<li>Focus ring is a 3px coral outline for keyboard and Switch Control.</li></ul></div>
+</div>
+</div></section>
+
+<section id="stack"><div class="wrap">
+<h2>Build plan and stack</h2>
+<p class="lead">Kept as simple as the features allow, in tools you already use.</p>
+<div class="cols">
+<div class="box"><h3>App</h3><ul>
+<li>Vue 3 with TypeScript and Vite, plus vite-plugin-pwa for install and offline.</li>
+<li>Closet stored on your phone in IndexedDB; photos compressed to WebP.</li>
+<li>Colours read on the phone from each photo; background cut-out on the phone too.</li></ul></div>
+<div class="box"><h3>Services</h3><ul>
+<li>Weather: Open-Meteo, free and with no key, from your phone's location.</li>
+<li>Calendar: Google sign-in in the app, read-only access to today's events.</li>
+<li>Tag reading: a small server function that sends the tag photo to a vision model.</li></ul></div>
+<div class="box"><h3>Hosting</h3><ul>
+<li>Vercel hosts the app and the tag-reading function, so it opens as a real Home Screen app with the camera.</li>
+<li>Between rounds I'll also publish preview pages you can open on your iPhone.</li></ul></div>
+</div>
+<div class="cols" style="margin-top:24px">
+<div class="box"><h3>Round 1, now</h3><p>This design and plan.</p></div>
+<div class="box"><h3>Round 2</h3><p>The closet: add an item with its photo and tag, browse and filter, edit and delete.</p></div>
+<div class="box"><h3>Round 3</h3><p>Avatar, weather, calendar and the daily outfit with swap and "Wearing it".</p></div>
+</div>
+</div></section>
+
+<footer class="end"><div class="wrap">
+<h2>Next: the closet</h2>
+<p class="lead">Once you're happy with this look, I'll build the closet screens in this design and publish them for you to try.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+
+const palette=[
+["Ink","#141317","Text, tab icons, dark field"],
+["Paper","#FAFAF7","Light background"],
+["Stone","#ECE8E2","Cards, chips, item tiles"],
+["Coral","#F2482A","One main action per screen"],
+["Soft","#5D5A63","Secondary text"],
+["Line","#E4E1DB","Dividers and borders"],
+["Success","#1F7A4D","Saved, logged"],
+["Error","#C0271A","Problems, with an icon"]];
+$("swatches").innerHTML=palette.map(([n,h,u])=>`<div class="sw"><div style="background:${h}"></div><p><b>${n}</b>${h} · ${u}</p></div>`).join("");
+
+const scale=[
+["Display 44/48","font-family:'Instrument Serif',serif;font-size:44px;line-height:1.05","Sunday, warm layers"],
+["Title 28/32","font-family:'Instrument Serif',serif;font-size:28px;line-height:1.1","Your closet"],
+["Body 16/24","font-size:16px","Navy and grey keep it calm, white lifts it."],
+["Label 14/20 · 600","font-size:14px;font-weight:600","Wearing it"],
+["Caption 13/18","font-size:13px;color:var(--soft)","Feels 6° · light rain at 5 PM"]];
+$("typeScale").innerHTML=scale.map(([l,s,t])=>`<div class="type-row"><span>${l}</span><div style="${s}">${t}</div></div>`).join("");
+
+const space=[4,8,12,16,24,32,48,64];
+$("spaceBars").innerHTML=space.map(v=>`<div class="bar"><span>${v}px</span><i style="width:${v*3}px"></i></div>`).join("");
+
+const wheel=["#1f2a44","#8a8f98","#f4f2ee","#2b2b2b","#c9b79c","#b5452f","#3f6b4f","#d9a441"];
+$("wheel").innerHTML=wheel.map(c=>`<b style="background:${c}"></b>`).join("");
+
+function figure(top,bottom,legs,shoes){
+return `<svg viewBox="0 0 120 260" aria-hidden="true">
+<circle cx="60" cy="26" r="16" fill="#c99a7a"/>
+<path d="M50 14q10-10 20 0v6H50z" fill="#2b2420"/>
+<rect x="54" y="40" width="12" height="8" fill="#c99a7a"/>
+<path d="M32 52q28-10 56 0l6 70H26z" fill="${bottom}"/>
+<path d="M46 50h28l2 72H44z" fill="${top}" opacity=".95"/>
+<path d="M28 54l-10 66h10l8-58zM92 54l10 66H92l-8-58z" fill="${bottom}"/>
+<path d="M36 122h48l-4 108H64l-4-80-4 80H40z" fill="${legs}"/>
+<path d="M36 230h22v10H30zM62 230h22l6 10H62z" fill="${shoes}"/>
+</svg>`}
+$("heroAvatar").innerHTML=figure("#f4f2ee","#1f2a44","#8a8f98","#fafafa");
+
+const tabs=on=>`<div class="ph-tabs">${["Today","Closet","Me"].map(t=>`<span class="${t===on?"on":""}">${t}</span>`).join("")}</div>`;
+const tile=(c,dots)=>`<div class="tile" style="background:${c}22"><svg viewBox="0 0 40 40" width="46"><path d="M10 8l10-4 10 4 6 10-6 3v15H10V21l-6-3z" fill="${c}"/></svg><i>${dots.map(d=>`<b style="background:${d}"></b>`).join("")}</i></div>`;
+
+const screens=[
+{name:"Today",tab:"Today",desc:"The outfit on your avatar, today's weather and events as chips, one line on why it works. Swap changes one item; Wearing it logs the day.",
+body:`<div class="chips"><span class="chip">Feels 6° · rain 5 PM</span><span class="chip">Dinner 7 PM</span></div><div class="avatar">${figure("#f4f2ee","#1f2a44","#8a8f98","#fafafa")}</div><div class="why">Navy and grey keep it calm, white lifts it.</div><div class="row2"><button class="btn sec" type="button">Swap</button><button class="btn" type="button">Wearing it</button></div>`},
+{name:"Closet",tab:"Closet",desc:"A photo grid filtered by type chips. Colour dots under each item show what the app read. The coral button adds an item.",
+body:`<div style="font-family:'Instrument Serif',serif;font-size:26px">Your closet</div><div class="chips"><span class="chip" style="background:var(--ink);color:var(--bg)">All 24</span><span class="chip">Tops</span><span class="chip">Bottoms</span><span class="chip">Shoes</span></div><div class="grid3">${tile("#1f2a44",["#1f2a44"])}${tile("#8a8f98",["#8a8f98"])}${tile("#b5452f",["#b5452f","#f4f2ee"])}${tile("#3f6b4f",["#3f6b4f"])}${tile("#c9b79c",["#c9b79c"])}${tile("#2b2b2b",["#2b2b2b","#fafafa"])}</div><button class="btn" type="button" style="margin-top:auto">+ Add item</button>`},
+{name:"Add item",tab:"Closet",desc:"Two photos: the item, then its tag. The card fills in by itself and you only confirm or tap to correct.",
+body:`<div style="font-weight:600">Add item · step 2 of 2</div><div class="grid3" style="grid-template-columns:1fr 1fr">${tile("#b5452f",[])}<div class="tile" style="background:var(--stone);font-size:11px;padding:8px;text-align:left;place-items:start">100% wool<br>Made in Portugal<br>Size M<br>Hand wash</div></div><div class="chips"><span class="chip">Knit sweater</span><span class="chip">Rust + cream</span><span class="chip">Wool</span><span class="chip">Warmth 4</span><span class="chip">Smart casual</span></div><div class="why">Tap any chip to change it.</div><button class="btn" type="button" style="margin-top:auto">Save to closet</button>`},
+{name:"Item",tab:"Closet",desc:"One item large, its colours by name, care from the tag, how often you wore it and the outfits it went into.",
+body:`<div class="avatar" style="flex:0 0 46%">${tile("#3f6b4f",[]).replace('width="46"','width="110"')}</div><div style="font-family:'Instrument Serif',serif;font-size:24px">Green overshirt</div><div class="chips"><span class="chip">Forest green</span><span class="chip">Cotton twill</span><span class="chip">Warmth 3</span></div><div class="why">Worn 6 times · last on Dec 15<br>Goes well with: grey chinos, white tee, navy knit</div><div class="row2"><button class="btn ghost" type="button">Edit</button><button class="btn sec" type="button">Delete</button></div>`},
+{name:"Me",tab:"Me",desc:"Your avatar photo, location and calendar connections, and style settings like your favourite colours and colours to avoid.",
+body:`<div class="avatar" style="flex:0 0 42%">${figure("#ece8e2","#ece8e2","#ece8e2","#ece8e2")}</div><button class="btn sec" type="button">Retake avatar photo</button><div class="chips"><span class="chip">● Location on</span><span class="chip">● Google Calendar</span></div><div class="why">Favourite colours</div><div class="wheel" style="margin:0">${["#1f2a44","#f4f2ee","#3f6b4f"].map(c=>`<b style="background:${c};width:26px;height:26px"></b>`).join("")}</div><div class="why">Usual dress level: smart casual</div>`}];
+$("screens").innerHTML=screens.map(s=>`<div><div class="phone" role="img" aria-label="${s.name} screen mock-up"><div class="ph-top"><span>9:41</span><span>●●●</span></div><div class="ph-body">${s.body}</div>${tabs(s.tab)}</div><div class="screen-cap"><h3>${s.name}</h3><p>${s.desc}</p></div></div>`).join("");
+}
+</script>
+</body>
+</html>

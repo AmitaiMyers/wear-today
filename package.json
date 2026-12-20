@@ -1,0 +1,36 @@
+{
+  "name": "wear-today",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "vue-tsc --noEmit",
+    "prebuild": "node scripts/copy-vision-assets.mjs",
+    "predev": "node scripts/copy-vision-assets.mjs",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gradio/client": "^2.9.0",
+    "@mediapipe/tasks-vision": "^0.10.35",
+    "barcode-detector": "^3.2.6",
+    "idb": "^8.0.4",
+    "tesseract.js": "^7.0.0",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/jpn": "^1.0.0",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "@vue/test-utils": "^2.6.0",
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^18.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.2.7",
+    "vue-tsc": "^2.2.12"
+  }
+}
