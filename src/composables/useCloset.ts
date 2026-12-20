@@ -87,7 +87,7 @@ export function useCloset() {
       return visibleItems.value.find((item) => item.id === id)
     },
 
-    async create(details: ItemDetails, photo: Blob, labelPhotos: Blob[]) {
+    async create(details: ItemDetails, photo: Blob | null, labelPhotos: Blob[]) {
       await requireCloset().create(details, photo, labelPhotos)
       await refresh()
     },
@@ -107,6 +107,20 @@ export function useCloset() {
     undoDelete() {
       window.clearTimeout(undoTimer)
       state.pendingDelete = null
+    },
+
+    /** Keeps the edited example as the user's own item, with its pictures, and hides the example. */
+    async adoptExample(details: ItemDetails) {
+      const source = EXAMPLE_ITEM.source
+      if (source.kind !== 'example') throw new Error('The example item has no bundled pictures')
+      const download = async (url: string) => {
+        const response = await fetch(url)
+        if (!response.ok) throw new Error(`An example picture did not load (${response.status})`)
+        return response.blob()
+      }
+      const [photo, labels] = await Promise.all([download(source.photoUrl), Promise.all(source.labelPhotoUrls.map(download))])
+      await requireCloset().create(details, photo, labels)
+      await saveSettings({ hideExample: true })
     },
 
     setHideExample(hide: boolean) {

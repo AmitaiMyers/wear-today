@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { placeLabel, type Place } from '../domain/place'
 import { searchPlaces } from '../services/weather'
 
@@ -9,6 +9,13 @@ const typed = ref('')
 const results = ref<Place[]>([])
 const searching = ref(false)
 const problem = ref('')
+const QUOTE_MAX = 30
+
+// A message about an earlier search no longer fits once the text changes.
+watch(typed, () => {
+  problem.value = ''
+  results.value = []
+})
 
 async function search() {
   const query = typed.value.trim()
@@ -19,7 +26,8 @@ async function search() {
     problem.value = `The place search didn't answer (${e.message}).`
     return []
   })
-  if (results.value.length === 0 && problem.value === '') problem.value = `No place called "${query}" was found.`
+  const shown = query.length > QUOTE_MAX ? `${query.slice(0, QUOTE_MAX)}…` : query
+  if (results.value.length === 0 && problem.value === '') problem.value = `No place called "${shown}" was found.`
   searching.value = false
 }
 
@@ -43,12 +51,13 @@ function pick(place: Place) {
         </button>
       </li>
     </ul>
-    <p v-if="problem" class="small muted" role="status">{{ problem }}</p>
+    <p v-if="problem" class="small muted problem" role="status">{{ problem }}</p>
   </div>
 </template>
 
 <style scoped>
 .city { display: grid; gap: var(--s3) }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) }
+.problem { overflow-wrap: anywhere }
 .results { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) }
 </style>

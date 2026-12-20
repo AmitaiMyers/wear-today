@@ -1,18 +1,25 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useCloset } from './composables/useCloset'
 import ClosetView from './components/ClosetView.vue'
 import ItemView from './components/ItemView.vue'
 import MeView from './components/MeView.vue'
 import ScanFlow from './components/ScanFlow.vue'
 import TabBar from './components/TabBar.vue'
-import type { Tab } from './navigation'
+import { tabFromHash, type Tab } from './navigation'
 import TodayView from './components/TodayView.vue'
 import { calendarConfigured, loadGoogleScript } from './services/calendar'
 
 const closet = useCloset()
 if (calendarConfigured) void loadGoogleScript()
-const tab = ref<Tab>('today')
+// Each tab has its own address (#today, #closet, #me), so Back returns to the previous tab and a tab can be linked to.
+const tab = ref<Tab>(tabFromHash(window.location.hash))
+watch(tab, (next) => {
+  if (tabFromHash(window.location.hash) !== next) history.pushState(null, '', `#${next}`)
+})
+const onPop = () => (tab.value = tabFromHash(window.location.hash))
+window.addEventListener('popstate', onPop)
+onUnmounted(() => window.removeEventListener('popstate', onPop))
 const openItemId = ref<string | null>(null)
 const scanning = ref(false)
 const toast = ref('')
@@ -26,8 +33,8 @@ function showToast(message: string) {
   toastTimer = window.setTimeout(() => (toast.value = ''), 3000)
 }
 
+// The scan opens over whichever tab it was started from, and closing it returns there.
 function startScan() {
-  tab.value = 'closet'
   scanning.value = true
 }
 

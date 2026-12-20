@@ -51,9 +51,12 @@ export interface ItemDetails {
   madeIn: string
 }
 
-/** Where an item's photos live: saved on this phone, or bundled with the app (the example). URLs are ready to show. */
+/**
+ * Where an item's photos live: saved on this device, or bundled with the app (the example). URLs are ready to show.
+ * An item added by hand has no photo (null) and is shown as a drawing in its colours.
+ */
 export type ItemSource =
-  | { kind: 'saved'; photoId: string; labelPhotoIds: string[]; photoUrl: string; labelPhotoUrls: string[] }
+  | { kind: 'saved'; photoId: string | null; labelPhotoIds: string[]; photoUrl: string | null; labelPhotoUrls: string[] }
   | { kind: 'example'; photoUrl: string; labelPhotoUrls: string[] }
 
 export interface ClothingItem {

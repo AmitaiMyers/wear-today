@@ -11,6 +11,8 @@ import {
 import { useCloset } from '../composables/useCloset'
 import AppSheet from './AppSheet.vue'
 import ItemForm from './ItemForm.vue'
+import ItemPicture from './ItemPicture.vue'
+import PhotoZoom from './PhotoZoom.vue'
 
 const props = defineProps<{ item: ClothingItem }>()
 const emit = defineEmits<{ close: [] }>()
@@ -50,9 +52,13 @@ async function saveEdit() {
   if (draft.value === null) return
   saving.value = true
   saveError.value = ''
-  await closet
-    .update(props.item, draft.value)
-    .then(() => (draft.value = null))
+  // Editing the example keeps your changes as your own item, and the example steps aside.
+  const saved = isExample.value ? closet.adoptExample(draft.value) : closet.update(props.item, draft.value)
+  await saved
+    .then(() => {
+      draft.value = null
+      if (isExample.value) emit('close')
+    })
     .catch((e: { message: string }) => (saveError.value = e.message))
   saving.value = false
 }
@@ -71,7 +77,7 @@ async function hideExample() {
 <template>
   <AppSheet :title="item.details.name || 'Item'" back-label="Back to closet" @close="emit('close')">
     <figure class="hero">
-      <img :src="item.source.photoUrl" :alt="`Photo of the ${item.details.name || 'item'}`" />
+      <ItemPicture :item="item" :alt="`Photo of the ${item.details.name || 'item'}`" />
       <figcaption v-if="isExample" class="badge">Example item</figcaption>
     </figure>
 
@@ -99,17 +105,14 @@ async function hideExample() {
     </section>
 
     <p v-if="isExample" class="muted small note">
-      This example was read from the Uniqlo hang tag and care label you sent. Your own scans appear beside it.
+      This example was read from the Uniqlo hang tag and care label you sent. The picture is a drawing in its olive twill,
+      since there was no photo of the whole pants. Edit it to keep it as your own item.
     </p>
 
     <template #footer>
-      <template v-if="isExample">
-        <button class="btn ghost" type="button" @click="hideExample">Hide example</button>
-      </template>
-      <template v-else>
-        <button class="btn danger" type="button" @click="remove">Delete</button>
-        <button class="btn secondary" type="button" @click="startEdit">Edit</button>
-      </template>
+      <button v-if="isExample" class="btn danger" type="button" @click="hideExample">Hide example</button>
+      <button v-else class="btn danger" type="button" @click="remove">Delete</button>
+      <button class="btn secondary" type="button" @click="startEdit">Edit</button>
     </template>
   </AppSheet>
 
@@ -121,15 +124,11 @@ async function hideExample() {
     </template>
   </AppSheet>
 
-  <div v-if="zoomed" class="zoom" role="dialog" aria-label="Label photo" @click="zoomed = null">
-    <img :src="zoomed" alt="Label photo, enlarged" />
-    <button class="icon-btn close" type="button" aria-label="Close photo">×</button>
-  </div>
+  <PhotoZoom v-if="zoomed" :url="zoomed" @close="zoomed = null" />
 </template>
 
 <style scoped>
 .hero { position: relative; margin: 0 0 var(--s4); border-radius: var(--r-card); overflow: hidden; background: var(--stone); aspect-ratio: 4 / 5 }
-.hero img { width: 100%; height: 100%; object-fit: cover }
 .badge { position: absolute; top: 12px; left: 12px; background: var(--paper); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600 }
 .swatches { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--s4) }
 .swatch { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 500 }
@@ -143,7 +142,4 @@ dd { margin: 0; font-size: 15px }
 .label-btn img { width: 100%; height: 100%; object-fit: cover }
 .note { margin-top: var(--s4) }
 .error { color: var(--err); margin-top: var(--s3) }
-.zoom { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / .9); display: grid; place-items: center; padding: var(--s4); animation: fade .2s }
-.zoom img { max-height: 100%; object-fit: contain; border-radius: 8px }
-.close { position: absolute; top: calc(var(--s4) + env(safe-area-inset-top)); right: var(--s4) }
 </style>

@@ -94,3 +94,16 @@ export function nearestColourName(hex: string): string {
   }
   return best[0]
 }
+
+/** Blend two colours: t = 0 gives `from`, t = 1 gives `to`. */
+export function mixHex(from: string, to: string, t: number): string {
+  if (t < 0 || t > 1) throw new Error(`Mix amount must be 0-1, got ${t}`)
+  const a = hexToRgb(from)
+  const b = hexToRgb(to)
+  return rgbToHex({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t })
+}
+
+/** True when dark lines read better on this colour than light ones. */
+export function isLightColour(hex: string): boolean {
+  return rgbToHsl(hexToRgb(hex)).l > 0.55
+}

@@ -1,7 +1,7 @@
 # Wear Today
 
 A phone app (PWA) that turns your closet, today's weather and your Google Calendar into one outfit every morning,
-and shows it on you.
+and draws it on a figure that looks like you.
 
 Everything runs on the phone. There is no server and no AI API key:
 
@@ -13,8 +13,9 @@ Everything runs on the phone. There is no server and no AI API key:
 | Outfit picks | Colour, weather, dress-level and rotation rules in `src/domain/outfit.ts` |
 | Weather | [Open-Meteo](https://open-meteo.com), free, no key |
 | Calendar | Google Calendar API with your own Google sign-in (read only) |
-| Avatar cut-out | MediaPipe selfie segmenter, on the phone |
-| Try-on picture | [Leffa](https://huggingface.co/spaces/franciszzj/Leffa) on Hugging Face, only when you tap **Put it on me** |
+| Your figure | A drawn figure (skin, hair, build set in **Me**) wearing the outfit in its real colours: `src/drawing/` |
+| Items without photos | Add by hand with a type and colour; drawn from those |
+| Optional photo try-on | [Leffa](https://huggingface.co/spaces/franciszzj/Leffa) on Hugging Face, only with your own photo, when you tap **See it on my photo** |
 
 ## Run it
 
@@ -37,9 +38,11 @@ Every push to `main` builds and deploys to GitHub Pages (`.github/workflows/depl
 4. Add the client ID as the repository variable `GOOGLE_CLIENT_ID` (Settings → Secrets and variables → Actions → Variables)
    and re-run the deploy. The client ID is public by design; no client secret is used.
 
-## Try-on
+See `docs/design-system.md` for the design tokens and how the figure is drawn.
 
-**Put it on me** sends your avatar photo and the outfit's item photos to the public Leffa Space on Hugging Face.
+## Optional photo try-on
+
+With a full-body photo added in **Me → AI try-on on your photo**, **See it on my photo** sends your avatar photo and the outfit's item photos to the public Leffa Space on Hugging Face.
 It dresses the top, then the bottom (or a dress). Shoes, accessories and an open jacket are shown beside the picture.
-Free GPU time without a Hugging Face account is very short; a free account's read token (saved on the phone in **Me**)
-gives more. Each picture is kept on the phone, so the same outfit is drawn once.
+Free GPU time without a Hugging Face account is very short; a free account's read token (saved on the device in **Me**)
+gives more. Each picture is kept on the device, so the same outfit is drawn once.

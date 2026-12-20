@@ -1,71 +1,29 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
-import { placeLabel } from '../domain/place'
-import { tryOnPrefix } from '../domain/tryOnPlan'
+import { computed, ref } from 'vue'
 import { useCloset } from '../composables/useCloset'
-import { cutOutPerson } from '../services/avatar'
+import { EMPTY_FIGURE } from '../domain/garment'
+import { capitalise } from '../domain/item'
+import { BUILDS, DEFAULT_LOOK, HAIR_COLOURS, HAIR_STYLES, SKIN_TONES, type Look } from '../domain/look'
+import { placeLabel, type Place } from '../domain/place'
 import { calendarConfigured } from '../services/calendar'
-import { compressPhoto } from '../services/photos'
 import CityPicker from './CityPicker.vue'
-import PhotoPicker from './PhotoPicker.vue'
+import FigureDrawing from './FigureDrawing.vue'
+import TryOnSettings from './TryOnSettings.vue'
 
 const closet = useCloset()
-type AvatarStep = 'idle' | 'cutting' | 'preview' | 'saving'
-const step = ref<AvatarStep>('idle')
-const result = ref<{ blob: Blob; url: string; cut: boolean } | null>(null)
-const problem = ref('')
-const token = ref('')
-const tokenProblem = ref('')
+const changingPlace = ref(false)
+const look = computed(() => closet.state.settings.look ?? DEFAULT_LOOK)
+const place = computed(() => closet.state.settings.place)
 
-async function saveToken() {
-  const value = token.value.trim()
-  if (value !== '' && !value.startsWith('hf_')) {
-    tokenProblem.value = 'A Hugging Face token starts with hf_.'
-    return
-  }
-  tokenProblem.value = ''
-  await closet.saveSettings({ tryOnToken: value })
-  token.value = ''
+async function pickPlace(next: Place) {
+  changingPlace.value = false
+  await closet.saveSettings({ place: next })
 }
 
-function setResult(blob: Blob, cut: boolean) {
-  if (result.value) URL.revokeObjectURL(result.value.url)
-  result.value = { blob, url: URL.createObjectURL(blob), cut }
-  step.value = 'preview'
+/** Each choice saves straight away: it is one tap to change back. */
+async function choose(change: Partial<Look>) {
+  await closet.saveSettings({ look: { ...look.value, ...change } })
 }
-
-async function onPhoto(file: File) {
-  problem.value = ''
-  step.value = 'cutting'
-  const photo = await compressPhoto(file)
-  await cutOutPerson(photo)
-    .then((cutout) => setResult(cutout, true))
-    .catch(() => {
-      problem.value = "I couldn't cut out the background on this phone, so this is your photo as taken."
-      setResult(photo, false)
-    })
-}
-
-async function saveAvatar() {
-  const chosen = result.value
-  if (chosen === null) throw new Error('Take a photo first')
-  step.value = 'saving'
-  const store = closet.requireCloset()
-  const previous = closet.state.settings.avatarPhotoId
-  const id = await store.savePhoto(chosen.blob)
-  await closet.saveSettings({ avatarPhotoId: id })
-  if (previous !== '') {
-    await store.deletePhoto(previous)
-    await store.deletePhotosStartingWith(tryOnPrefix(previous))
-  }
-  URL.revokeObjectURL(chosen.url)
-  result.value = null
-  step.value = 'idle'
-}
-
-onUnmounted(() => {
-  if (result.value) URL.revokeObjectURL(result.value.url)
-})
 </script>
 
 <template>
@@ -73,57 +31,64 @@ onUnmounted(() => {
     <h1>Me</h1>
 
     <section class="card">
-      <h3>Your avatar</h3>
-      <div class="avatar-row">
-        <div class="avatar">
-          <img v-if="result" :src="result.url" alt="Your new avatar, preview" />
-          <img v-else-if="closet.state.settings.avatarPhotoId" :src="closet.requireCloset().photoUrl(closet.state.settings.avatarPhotoId)" alt="Your avatar" />
-          <span v-else class="muted small">No photo yet</span>
-          <span v-if="step === 'cutting'" class="busy" role="status">Cutting you out…</span>
-        </div>
-        <div class="avatar-copy">
-          <p v-if="step === 'preview'" class="small">{{ result?.cut ? 'Background removed on your phone. Keep it?' : problem }}</p>
-          <p v-else class="muted small">Stand straight, facing the camera, head to toe in frame, arms a little away from your sides, in good light. Fitted, plain clothes give the best try-on.</p>
-        </div>
+      <div>
+        <h3>Your figure</h3>
+        <p class="muted small">Today's outfits are drawn on this figure in the real colours of your clothes.</p>
       </div>
-      <template v-if="step === 'preview' || step === 'saving'">
-        <div class="two">
-          <button class="btn ghost" type="button" :disabled="step === 'saving'" @click="step = 'idle'">Retake</button>
-          <button class="btn" :class="{ loading: step === 'saving' }" type="button" :disabled="step === 'saving' || !closet.canSave.value" @click="saveAvatar">Use this</button>
+      <div class="preview">
+        <FigureDrawing :look="look" :dressed="EMPTY_FIGURE" label="Your figure" />
+      </div>
+
+      <fieldset :disabled="!closet.canSave.value">
+        <legend>Skin</legend>
+        <div class="swatches" role="radiogroup" aria-label="Skin">
+          <button v-for="(tone, i) in SKIN_TONES" :key="tone" class="swatch" type="button" role="radio" :aria-checked="look.skin === tone" :aria-label="`Skin tone ${i + 1} of ${SKIN_TONES.length}`" :style="{ background: tone }" @click="choose({ skin: tone })" />
         </div>
-      </template>
-      <PhotoPicker v-else-if="step === 'idle'" :camera-label="closet.state.settings.avatarPhotoId ? 'Retake full-body photo' : 'Take full-body photo'" @picked="onPhoto" />
+      </fieldset>
+
+      <fieldset :disabled="!closet.canSave.value">
+        <legend>Hair colour</legend>
+        <div class="swatches" role="radiogroup" aria-label="Hair colour">
+          <button v-for="[name, hex] in HAIR_COLOURS" :key="hex" class="swatch" type="button" role="radio" :aria-checked="look.hair === hex" :aria-label="name" :style="{ background: hex }" @click="choose({ hair: hex })" />
+        </div>
+      </fieldset>
+
+      <fieldset :disabled="!closet.canSave.value">
+        <legend>Hair</legend>
+        <div class="options" role="radiogroup" aria-label="Hair">
+          <button v-for="style in HAIR_STYLES" :key="style" class="option" type="button" role="radio" :aria-checked="look.hairStyle === style" @click="choose({ hairStyle: style })">{{ capitalise(style) }}</button>
+        </div>
+      </fieldset>
+
+      <fieldset :disabled="!closet.canSave.value">
+        <legend>Build</legend>
+        <div class="options" role="radiogroup" aria-label="Build">
+          <button v-for="build in BUILDS" :key="build" class="option" type="button" role="radio" :aria-checked="look.build === build" @click="choose({ build })">{{ capitalise(build) }}</button>
+        </div>
+      </fieldset>
     </section>
 
     <section class="card">
-      <h3>Where you are</h3>
-      <p class="muted small">{{ closet.state.settings.place ? `Forecast for ${placeLabel(closet.state.settings.place)}.` : 'No city yet.' }}</p>
-      <CityPicker :current="closet.state.settings.place" @pick="(place) => closet.saveSettings({ place })" />
+      <div class="row">
+        <div>
+          <h3>Where you are</h3>
+          <p class="muted small">{{ place ? `Outfits follow the forecast for ${placeLabel(place)}.` : 'No city set yet.' }}</p>
+        </div>
+        <button v-if="!changingPlace" class="btn secondary" type="button" @click="changingPlace = true">{{ place ? 'Change' : 'Set' }}</button>
+      </div>
+      <CityPicker v-if="changingPlace" :current="place" @pick="pickPlace" />
     </section>
 
     <section class="card">
       <h3>Calendar</h3>
       <p class="muted small">
         {{ calendarConfigured
-          ? "Today's events are read from your Google Calendar on this phone. Google asks once. Words like dinner, meeting or wedding make the outfit dressier."
+          ? "Today's events are read from your Google Calendar on this device. Google asks once. Words like dinner, meeting or wedding make the outfit dressier."
           : "Google Calendar isn't connected to this app yet, so every day is planned as casual." }}
       </p>
     </section>
 
-    <section class="card">
-      <h3>Try-on</h3>
-      <p class="muted small">
-        Put it on me uses Leffa, a free try-on model on Hugging Face's shared GPUs. Without an account the free GPU time runs out fast.
-        Your own Hugging Face read token gives you more, and it stays on this phone.
-      </p>
-      <p class="small">{{ closet.state.settings.tryOnToken ? 'Your token is saved on this phone.' : 'No token yet.' }}</p>
-      <form class="token" @submit.prevent="saveToken">
-        <input id="hf-token" v-model="token" class="input" type="password" autocomplete="off" placeholder="hf_…" aria-label="Hugging Face token" />
-        <button class="btn secondary" type="submit" :disabled="token.trim() === ''">Save</button>
-      </form>
-      <button v-if="closet.state.settings.tryOnToken" class="link" type="button" @click="closet.saveSettings({ tryOnToken: '' })">Remove token</button>
-      <p v-if="tokenProblem" class="small problem" role="alert">{{ tokenProblem }}</p>
-    </section>
+    <TryOnSettings />
 
     <section class="card row">
       <div>
@@ -139,14 +104,24 @@ onUnmounted(() => {
 
 <style scoped>
 .me { display: grid; gap: var(--s4); padding-top: var(--s2) }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s4); display: grid; gap: var(--s3) }
-.row { grid-template-columns: minmax(0, 1fr) auto; align-items: center }
-.avatar-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--s4); align-items: center }
-.avatar { position: relative; height: 180px; border-radius: var(--r-btn); background: var(--stone); display: grid; place-items: center; overflow: hidden }
-.avatar img { height: 100%; width: 100%; object-fit: contain }
-.busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--stone) 80%, transparent); font-size: 13px; font-weight: 600 }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) }
-.token { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) }
-.link { justify-self: start; border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; font-size: 13px; min-height: 32px }
-.problem { color: var(--err) }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s4); display: grid; gap: var(--s4) }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s3) }
+.preview { height: 300px; border-radius: var(--r-btn); background: var(--stone); padding: var(--s3) 0 var(--s1) }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s2) }
+legend { padding: 0; margin-bottom: var(--s2); font-size: 13px; font-weight: 600 }
+.swatches { display: flex; flex-wrap: wrap; gap: var(--s3) }
+.swatch {
+  width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); transition: transform .12s var(--ease), box-shadow .15s;
+}
+.swatch:active { transform: scale(.92) }
+.swatch[aria-checked=true] { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12), 0 0 0 2px var(--card), 0 0 0 4px var(--ink) }
+.options { display: grid; gap: var(--s2); grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.option {
+  min-height: 40px; border-radius: 999px; border: 1px solid var(--line); background: var(--card);
+  font-size: 14px; font-weight: 500; cursor: pointer; transition: background .15s, color .15s, transform .12s var(--ease);
+}
+.option:active { transform: scale(.96) }
+.option[aria-checked=true] { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+fieldset:disabled { opacity: .5 }
 </style>

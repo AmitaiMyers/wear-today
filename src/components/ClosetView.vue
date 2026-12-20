@@ -41,7 +41,7 @@ const notice = computed(() => {
 
     <p v-if="notice" class="notice small" role="status">{{ notice }}</p>
 
-    <nav class="filters" aria-label="Filter by type">
+    <nav v-if="visibleItems.length" class="filters" aria-label="Filter by type">
       <button class="chip" type="button" :aria-pressed="filter === 'all'" @click="filter = 'all'">
         All {{ visibleItems.length }}
       </button>
@@ -61,13 +61,16 @@ const notice = computed(() => {
       <ItemTile v-for="item in shown" :key="item.id" :item="item" @open="emit('open', $event)" />
     </div>
     <div v-else class="empty">
-      <h3>Nothing here yet</h3>
-      <p class="muted">Scan your first item: a photo of it, then its tag.</p>
+      <svg viewBox="0 0 120 90" aria-hidden="true"><path d="M60 14a7 7 0 117 7c-3 1.5-7 3-7 7v3L14 62a4 4 0 002.4 7.2h87.2A4 4 0 00106 62L60 31" /></svg>
+      <h2>Your closet is empty</h2>
+      <p class="muted">Scan your first piece: a photo of it, then its tag. Or add it without a photo. A top and a bottom are enough for a first outfit.</p>
+      <button class="btn" type="button" @click="emit('scan')">Scan your first item</button>
     </div>
 
-    <div class="cta">
-      <button class="btn block" type="button" @click="emit('scan')"><span aria-hidden="true">＋</span> Scan an item</button>
-    </div>
+    <button v-if="visibleItems.length" class="fab" type="button" aria-label="Scan an item" @click="emit('scan')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      <span>Scan</span>
+    </button>
   </div>
 </template>
 
@@ -77,12 +80,19 @@ const notice = computed(() => {
 .notice { background: var(--stone); border-radius: 12px; padding: var(--s3) var(--s4) }
 .filters { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--s4)); padding: 0 var(--s4) }
 .filters .chip { flex: none }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s4) var(--s3) }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s4) var(--s3); padding-bottom: 72px }
 @media (max-width: 420px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
-.empty { text-align: center; padding: var(--s7) var(--s4); display: grid; gap: var(--s2) }
-.cta {
-  position: sticky; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + var(--s3));
-  margin-top: var(--s2);
+.empty { text-align: center; padding: var(--s6) var(--s4); display: grid; gap: var(--s3); justify-items: center }
+.empty svg { width: 120px; fill: none; stroke: var(--soft); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: .6 }
+.fab {
+  position: fixed; z-index: 15;
+  right: max(var(--s4), calc((100vw - 560px) / 2 + var(--s4)));
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + var(--s4));
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 56px; padding: 0 var(--s5) 0 var(--s4); border: 0; border-radius: 28px;
+  background: var(--coral); color: var(--on-coral); font-weight: 700; font-size: 15px; cursor: pointer;
+  box-shadow: 0 10px 28px rgb(0 0 0 / .22); transition: transform .12s var(--ease);
 }
-.cta .btn { box-shadow: 0 10px 30px rgb(0 0 0 / .18) }
+.fab:active { transform: scale(.95) }
+.fab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round }
 </style>

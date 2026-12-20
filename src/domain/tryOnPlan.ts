@@ -15,7 +15,9 @@ export interface TryOnStep {
  * and outerwear stays beside the picture, since an open jacket over a top is beyond it.
  */
 export function tryOnSteps(outfit: readonly ClothingItem[]): TryOnStep[] {
-  const find = (category: ClothingItem['details']['category']) => outfit.find((i) => i.details.category === category)
+  // Items added without a photo have nothing to show the model, so they stay out of the picture.
+  const find = (category: ClothingItem['details']['category']) =>
+    outfit.find((i) => i.details.category === category && i.source.photoUrl !== null)
   const dress = find('dress')
   if (dress !== undefined) return [{ item: dress, garment: 'dresses', model: 'dress_code' }]
   const top = find('top') ?? find('outerwear')

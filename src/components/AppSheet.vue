@@ -1,18 +1,13 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useEscape } from '../composables/useEscape'
 
 defineProps<{ title: string; backLabel?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const root = ref<HTMLElement | null>(null)
 
-function onKey(event: KeyboardEvent) {
-  if (event.key === 'Escape') emit('close')
-}
-onMounted(() => {
-  window.addEventListener('keydown', onKey)
-  root.value?.focus()
-})
-onUnmounted(() => window.removeEventListener('keydown', onKey))
+useEscape(() => emit('close'))
+onMounted(() => root.value?.focus())
 </script>
 
 <template>

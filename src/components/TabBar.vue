@@ -34,6 +34,8 @@ const active = defineModel<Tab>({ required: true })
   background: color-mix(in srgb, var(--paper) 88%, transparent);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
+  /* On wide screens the tabs stay together under the 560px app column instead of spreading to the edges. */
+  padding-left: max(0px, calc((100vw - 560px) / 2)); padding-right: max(0px, calc((100vw - 560px) / 2));
 }
 button {
   border: 0; background: none; cursor: pointer; color: var(--soft);

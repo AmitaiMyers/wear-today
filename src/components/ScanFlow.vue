@@ -76,7 +76,7 @@ async function readTag() {
   reading = new AbortController()
   await readTags(labelShots.value.map((s) => s.blob), deviceColours.value, reading.signal)
     .then((read) => {
-      notice.value = 'Read on your phone from the tag. Check the type and anything that looks wrong.'
+      notice.value = 'Read on this device from the tag. Check the type and anything that looks wrong.'
       details.value = read
       step.value = 'review'
     })
@@ -88,20 +88,22 @@ function stopReading() {
   reading?.abort()
 }
 
+function addWithoutPhoto() {
+  fillInMyself('No photo needed: pick its type and colour, and your figure wears it in that colour.')
+}
+
 async function save() {
-  const shot = itemShot.value
-  if (shot === null) throw new Error('Take the item photo first')
   saving.value = true
   saveError.value = ''
   await closet
-    .create(details.value, shot.blob, labelShots.value.map((s) => s.blob))
+    .create(details.value, itemShot.value?.blob ?? null, labelShots.value.map((s) => s.blob))
     .then(() => emit('saved', details.value.name || 'Item'))
     .catch((e: { message: string }) => (saveError.value = e.message))
   saving.value = false
 }
 
 function back() {
-  if (step.value === 'review') step.value = 'labels'
+  if (step.value === 'review') step.value = itemShot.value === null ? 'item' : 'labels'
   else if (step.value === 'reading') stopReading()
   else if (step.value === 'labels') step.value = 'item'
   else emit('close')
@@ -124,8 +126,9 @@ onUnmounted(() => {
         <svg viewBox="0 0 120 150"><path d="M28 20l20-10q12 8 24 0l20 10 18 30-16 8-8-12v84H34V46l-8 12-16-8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 6" /></svg>
       </div>
       <h3>Photograph the item</h3>
-      <p class="muted">Lay it flat or hang it against a plain wall, in daylight, so the colours come out true.</p>
+      <p class="muted">Lay it flat, front up, in daylight, so its colours come out true. Your figure wears it in those colours.</p>
       <PhotoPicker camera-label="Take item photo" primary @picked="onItemPhoto" />
+      <button class="btn ghost" type="button" @click="addWithoutPhoto">Add without a photo</button>
       <p v-if="preparing" class="small muted" role="status">Preparing the photo…</p>
     </section>
 
@@ -153,7 +156,7 @@ onUnmounted(() => {
         <img v-if="itemShot" :src="itemShot.url" alt="" class="scan-img" />
         <span class="scanline" aria-hidden="true" />
       </div>
-      <p role="status">Reading the tag on your phone. The first read downloads the text reader once, so it can take a minute.</p>
+      <p role="status">Reading the tag on this device. The first read downloads the text reader once, so it can take a minute.</p>
       <div class="skeleton" style="height: 18px; width: 70%" />
       <div class="skeleton" style="height: 18px; width: 45%" />
       <div class="skeleton" style="height: 18px; width: 60%" />
@@ -161,7 +164,7 @@ onUnmounted(() => {
 
     <!-- 3. Review -->
     <section v-else class="step">
-      <div class="review-head">
+      <div class="review-head" :class="{ 'with-photo': itemShot }">
         <img v-if="itemShot" :src="itemShot.url" alt="Your item photo" />
         <p class="small" :class="notice ? '' : 'muted'">{{ notice || 'Check the details and save.' }}</p>
       </div>
@@ -206,7 +209,8 @@ onUnmounted(() => {
 .scan-img { width: 100%; height: 100%; object-fit: cover; opacity: .75 }
 .scanline { position: absolute; left: 0; right: 0; height: 3px; background: var(--coral); box-shadow: 0 0 14px var(--coral); animation: scan 1.6s ease-in-out infinite alternate }
 @keyframes scan { from { top: 4% } to { top: 94% } }
-.review-head { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--s3); align-items: center }
+.review-head { display: grid; gap: var(--s3); align-items: center }
+.review-head.with-photo { grid-template-columns: 72px minmax(0, 1fr) }
 .review-head img { width: 72px; height: 90px; object-fit: cover; border-radius: var(--r-tile) }
 .error { color: var(--err) }
 </style>

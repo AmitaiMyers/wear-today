@@ -12,10 +12,17 @@ const SEED = 42
 
 type HfToken = `hf_${string}`
 
+// Hugging Face access tokens are "hf_" followed by 34 letters and digits; allow a little room either way.
+const TOKEN_PATTERN = /^hf_[A-Za-z0-9]{30,40}$/
+
+export function isHfToken(token: string): token is HfToken {
+  return TOKEN_PATTERN.test(token)
+}
+
 function asToken(token: string): HfToken | undefined {
   if (token === '') return undefined
-  if (!token.startsWith('hf_')) throw new Error('A Hugging Face token starts with "hf_"')
-  return token as HfToken
+  if (!isHfToken(token)) throw new Error('The saved Hugging Face token is not a valid token')
+  return token
 }
 
 /** The try-on model wants a person on a plain light background, so the transparent cut-out is laid on white. */
@@ -49,7 +56,13 @@ export async function tryOn(avatarUrl: string, steps: readonly TryOnStep[], toke
   if (steps.length === 0) throw new Error('This outfit has nothing the model can put on you')
   const hfToken = asToken(token)
   // Every garment is lifted off its background before anything is sent, so a bad photo fails here, for free.
-  const garments = await Promise.all(steps.map((step) => garmentOnWhite(step.item.source.photoUrl)))
+  const garments = await Promise.all(
+    steps.map((step) => {
+      const url = step.item.source.photoUrl
+      if (url === null) throw new Error(`${step.item.details.name || 'An item'} has no photo to try on`)
+      return garmentOnWhite(url)
+    }),
+  )
   const client = await Client.connect(SPACE, hfToken === undefined ? {} : { token: hfToken })
   let person = await onWhite(avatarUrl)
   for (const [index, step] of steps.entries()) {

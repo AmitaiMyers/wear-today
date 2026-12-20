@@ -1,14 +1,16 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { parseDetails, type ClothingItem, type ItemDetails } from '../domain/item'
 import { parsePlan, type DayPlan } from '../domain/plan'
+import { parseLook, type Look } from '../domain/look'
 import { parsePlace, type Place } from '../domain/place'
 
-/** The closet lives only on this phone, in IndexedDB: items, their photos, settings and daily plans. */
+/** The closet lives only on this device, in IndexedDB: items, their photos, settings and daily plans. */
 export interface Closet {
   loadItems(): Promise<ClothingItem[]>
   loadSettings(): Promise<ClosetSettings>
   loadRecentPlans(): Promise<DayPlan[]>
-  create(details: ItemDetails, photo: Blob, labelPhotos: Blob[]): Promise<void>
+  /** Saves a new item. The photo is null for an item added by hand. */
+  create(details: ItemDetails, photo: Blob | null, labelPhotos: Blob[]): Promise<void>
   update(item: ClothingItem, details: ItemDetails): Promise<void>
   remove(item: ClothingItem): Promise<void>
   saveSettings(settings: ClosetSettings): Promise<void>
@@ -28,20 +30,22 @@ export interface ClosetSettings {
   hideExample: boolean
   avatarPhotoId: string // '' until the user sets an avatar
   place: Place | null // null until the user says where they are
-  tryOnToken: string // the user's own Hugging Face token, kept on this phone; '' to try on without one
+  look: Look | null // null until the user sets up their drawn figure in Me
+  tryOnToken: string // the user's own Hugging Face token, kept on this device; '' to try on without one
 }
 
 export const DEFAULT_SETTINGS: ClosetSettings = {
   hideExample: false,
   avatarPhotoId: '',
   place: null,
+  look: null,
   tryOnToken: '',
 }
 
 interface StoredItem {
   id: string
   details: ItemDetails
-  photoId: string
+  photoId: string | null
   labelPhotoIds: string[]
   createdAt: number
 }
@@ -67,7 +71,7 @@ export async function openCloset(): Promise<Closet> {
       database.createObjectStore('settings')
     },
   })
-  // Ask the browser not to clear the closet when the phone runs low on space. It may still say no.
+  // Ask the browser not to clear the closet when the device runs low on space. It may still say no.
   if (navigator.storage?.persist) void navigator.storage.persist()
   return createCloset(db)
 }
@@ -88,6 +92,7 @@ function parseSettings(value: Record<string, unknown>): ClosetSettings {
     hideExample: value['hideExample'],
     avatarPhotoId: text('avatarPhotoId'),
     place: value['place'] === null ? null : parsePlace(value['place']),
+    look: parseLook(value['look']),
     tryOnToken: text('tryOnToken'),
   }
 }
@@ -110,13 +115,13 @@ function createCloset(db: IDBPDatabase<WearTodayDb>): Closet {
 
   async function loadUrl(id: string): Promise<string> {
     const url = await findPhotoUrl(id)
-    if (url === null) throw new Error(`Photo ${id} is missing from this phone`)
+    if (url === null) throw new Error(`Photo ${id} is missing from this device`)
     return url
   }
 
   async function toItem(stored: StoredItem): Promise<ClothingItem> {
-    const [photoUrl, ...labelPhotoUrls] = await Promise.all([stored.photoId, ...stored.labelPhotoIds].map(loadUrl))
-    if (photoUrl === undefined) throw new Error(`Closet item ${stored.id} has no photo`)
+    const photoUrl = stored.photoId === null ? null : await loadUrl(stored.photoId)
+    const labelPhotoUrls = await Promise.all(stored.labelPhotoIds.map(loadUrl))
     return {
       id: stored.id,
       details: parseDetails(stored.details),
@@ -168,8 +173,8 @@ function createCloset(db: IDBPDatabase<WearTodayDb>): Closet {
     },
 
     async create(details, photo, labelPhotos) {
-      const [photoId, ...labelPhotoIds] = await Promise.all([photo, ...labelPhotos].map(savePhoto))
-      if (photoId === undefined) throw new Error('The item photo was not saved')
+      const photoId = photo === null ? null : await savePhoto(photo)
+      const labelPhotoIds = await Promise.all(labelPhotos.map(savePhoto))
       await db.put('items', { id: crypto.randomUUID(), details: plain(details), photoId, labelPhotoIds, createdAt: Date.now() })
     },
 
@@ -187,7 +192,8 @@ function createCloset(db: IDBPDatabase<WearTodayDb>): Closet {
     async remove(item) {
       const source = savedSource(item)
       await db.delete('items', item.id)
-      await Promise.all([source.photoId, ...source.labelPhotoIds].map(deletePhoto))
+      const ids = source.photoId === null ? source.labelPhotoIds : [source.photoId, ...source.labelPhotoIds]
+      await Promise.all(ids.map(deletePhoto))
     },
 
     async saveSettings(settings) {

@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { dressLevelFor, localDateKey, type DayEvent, type Weather } from '../domain/day'
 import type { ClothingItem } from '../domain/item'
 import { missingForOutfit, rankOutfits } from '../domain/outfit'
@@ -23,6 +23,29 @@ export function useToday() {
   const calendarNote = ref('')
 
   const placeName = computed(() => closet.state.settings.place?.name ?? '')
+
+  // Today's forecast is shown as soon as a city is set, before any outfit can be made.
+  const forecast = ref<Weather | null>(null)
+  const forecastProblem = ref('')
+  let forecastFor = ''
+  watch(
+    () => closet.state.settings.place,
+    (place) => {
+      forecast.value = null
+      forecastProblem.value = ''
+      if (place === null) return
+      const key = placeLabel(place)
+      forecastFor = key
+      fetchWeather(place)
+        .then((weather) => {
+          if (forecastFor === key) forecast.value = weather
+        })
+        .catch((error: unknown) => {
+          if (forecastFor === key) forecastProblem.value = `The forecast for ${place.name} didn't load (${errorText(error)}).`
+        })
+    },
+    { immediate: true },
+  )
   const plan = computed<DayPlan | null>(() => {
     const place = closet.state.settings.place
     if (place === null) return null
@@ -63,6 +86,7 @@ export function useToday() {
     progress.value = `Checking the forecast for ${place.name}…`
     const weather =
       manualWeather ??
+      forecast.value ??
       (await fetchWeather(place).catch((error: unknown) => {
         problem.value = `The forecast didn't come through (${errorText(error)}). Pick how it feels outside instead.`
         return null
@@ -116,6 +140,8 @@ export function useToday() {
     closet,
     dateLabel,
     placeName,
+    forecast,
+    forecastProblem,
     plan,
     outfit,
     missing,

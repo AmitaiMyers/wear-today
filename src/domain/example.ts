@@ -1,13 +1,16 @@
-import fabricPhoto from '../assets/example/fabric.jpg'
+import pantsPhoto from '../assets/example/olive-pants.jpg'
 import tagPhoto from '../assets/example/tag.jpg'
 import careLabelPhoto from '../assets/example/care-label.jpg'
 import type { ClothingItem } from './item'
 
-/** Amitai's own Uniqlo pants, read from the hang tag and care label photos he sent on Dec 20. */
+/**
+ * Amitai's own Uniqlo pants, read from the hang tag and care label photos sent on Dec 20.
+ * The item picture is a drawing in the pants' olive twill, since no photo of the whole pants was sent.
+ */
 export const EXAMPLE_ITEM: ClothingItem = {
   id: 'example-uniqlo-olive-pants',
   createdAt: 0,
-  source: { kind: 'example', photoUrl: fabricPhoto, labelPhotoUrls: [tagPhoto, careLabelPhoto] },
+  source: { kind: 'example', photoUrl: pantsPhoto, labelPhotoUrls: [tagPhoto, careLabelPhoto] },
   details: {
     name: 'Stretch easy ankle pants',
     category: 'bottom',
