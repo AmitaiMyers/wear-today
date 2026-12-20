@@ -76,6 +76,14 @@ function lightnessContrast(top: ClothingItem | undefined, bottom: ClothingItem |
   return Math.abs(rgbToHsl(hexToRgb(a.hex)).l - rgbToHsl(hexToRgb(b.hex)).l)
 }
 
+/** How warm the worn layers are together; shoes and accessories don't count, a dress counts twice. */
+function layerWarmth(pieces: readonly ClothingItem[]): number {
+  const layers = pieces.filter((p) => p.details.category !== 'shoes' && p.details.category !== 'accessory')
+  return layers.reduce((sum, p) => sum + p.details.warmth * (p.details.category === 'dress' ? 2 : 1), 0)
+}
+
+const WARMTH_SLACK = 2 // this far from the target still feels right
+
 function score(pieces: ClothingItem[], conditions: Conditions): { score: number; colourNote: string } {
   const { weather, dressLevel, today, lastWorn } = conditions
   let total = 0
@@ -90,9 +98,7 @@ function score(pieces: ClothingItem[], conditions: Conditions): { score: number;
     }
   }
 
-  const layers = pieces.filter((p) => p.details.category !== 'shoes' && p.details.category !== 'accessory')
-  const warmth = layers.reduce((sum, p) => sum + p.details.warmth * (p.details.category === 'dress' ? 2 : 1), 0)
-  total -= 1.5 * Math.abs(warmth - warmthTarget(weather.feelsLikeC))
+  total -= 1.5 * Math.abs(layerWarmth(pieces) - warmthTarget(weather.feelsLikeC))
 
   if (needsOuterwear(weather) && !pieces.some((p) => p.details.category === 'outerwear')) total -= 3
 
@@ -105,11 +111,18 @@ function score(pieces: ClothingItem[], conditions: Conditions): { score: number;
   return { score: total, colourNote: colours.note }
 }
 
-function weatherNote(pieces: ClothingItem[], weather: Weather): string {
+export function weatherNote(pieces: readonly ClothingItem[], weather: Weather): string {
   const outer = pieces.find((p) => p.details.category === 'outerwear')
   const feels = `${Math.round(weather.feelsLikeC)}°`
+  const gap = layerWarmth(pieces) - warmthTarget(weather.feelsLikeC)
+  if (outer === undefined && needsOuterwear(weather)) {
+    const why = weather.rainChance >= 50 ? `rain and a ${feels} feel` : `a ${feels} feel`
+    return `With ${why}, add a coat or jacket to your closet: there's none to layer on yet.`
+  }
+  if (gap < -WARMTH_SLACK) return `It's on the light side for a ${feels} feel. Warmer pieces in your closet would help.`
   if (outer && weather.rainChance >= 50) return `The ${outer.details.name.toLowerCase() || 'jacket'} covers the rain and the ${feels} chill.`
   if (outer) return `The ${outer.details.name.toLowerCase() || 'jacket'} handles a ${feels} feel.`
+  if (gap > WARMTH_SLACK) return `A warm pick for a ${feels} feel.`
   return `Light enough for a ${feels} day.`
 }
 

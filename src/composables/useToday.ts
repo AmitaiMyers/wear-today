@@ -28,13 +28,14 @@ export function useToday() {
   const forecast = ref<Weather | null>(null)
   const forecastProblem = ref('')
   let forecastFor = ''
+  // Watched by its label, not the object: every save reloads settings as new objects, and the same place needs no new fetch.
   watch(
-    () => closet.state.settings.place,
-    (place) => {
+    () => (closet.state.settings.place === null ? '' : placeLabel(closet.state.settings.place)),
+    (key) => {
       forecast.value = null
       forecastProblem.value = ''
+      const place = closet.state.settings.place
       if (place === null) return
-      const key = placeLabel(place)
       forecastFor = key
       fetchWeather(place)
         .then((weather) => {

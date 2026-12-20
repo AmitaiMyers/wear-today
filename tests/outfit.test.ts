@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dressLevelFor, daysBetween, type Weather } from '../src/domain/day'
 import { emptyDetails, type ClothingItem, type ItemDetails } from '../src/domain/item'
-import { isNeutral, missingForOutfit, rankOutfits, warmthTarget } from '../src/domain/outfit'
+import { isNeutral, missingForOutfit, rankOutfits, warmthTarget, weatherNote } from '../src/domain/outfit'
 import { lastWornDates, type DayPlan } from '../src/domain/plan'
 
 function item(id: string, patch: Partial<ItemDetails>): ClothingItem {
@@ -65,5 +65,23 @@ describe('day helpers', () => {
     })
     const map = lastWornDates([plan('2026-12-18', true), plan('2026-12-19', false)])
     expect(map.get('a')).toBe('2026-12-18')
+  })
+})
+
+describe('weather note', () => {
+  const piece = (id: string, category: 'top' | 'bottom' | 'outerwear', warmth: 1 | 2 | 3 | 4 | 5) => ({
+    id,
+    createdAt: 0,
+    source: { kind: 'saved' as const, photoId: null, labelPhotoIds: [], photoUrl: null, labelPhotoUrls: [] },
+    details: { ...emptyDetails(), category, warmth, name: id },
+  })
+  const rainy: Weather = { summary: 'rain', minC: 1, maxC: 6, feelsLikeC: 4, rainChance: 100 }
+
+  it('asks for a coat on a cold rainy day when the closet has none', () => {
+    expect(weatherNote([piece('tee', 'top', 1), piece('pants', 'bottom', 2)], rainy)).toContain('add a coat or jacket')
+  })
+  it('calls an outfit light only when it suits the day', () => {
+    expect(weatherNote([piece('tee', 'top', 1), piece('pants', 'bottom', 2)], { ...rainy, rainChance: 0, feelsLikeC: 22 })).toContain('Light enough')
+    expect(weatherNote([piece('Shell', 'outerwear', 2), piece('tee', 'top', 1), piece('pants', 'bottom', 2)], rainy)).toContain('light side')
   })
 })
