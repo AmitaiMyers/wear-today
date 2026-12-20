@@ -3,3 +3,4 @@ dist
 public/mediapipe
 .env.local
 public/ocr
+public/models/magic_touch.tflite

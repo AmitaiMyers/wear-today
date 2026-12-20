@@ -1,5 +1,6 @@
 import { Client, handle_file } from '@gradio/client'
 import type { TryOnStep } from '../domain/tryOnPlan'
+import { garmentOnWhite } from './garment'
 
 // Leffa (CVPR 2025, MIT licence) on Hugging Face: a public Space that runs on shared free GPUs.
 // The person photo and item photos are sent to it; nothing is stored by this app outside the phone.
@@ -34,12 +35,6 @@ async function onWhite(photoUrl: string): Promise<Blob> {
   )
 }
 
-async function photoBlob(url: string): Promise<Blob> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`A photo did not load (${response.status})`)
-  return response.blob()
-}
-
 function outputUrl(data: unknown): string {
   const first = Array.isArray(data) ? (data[0] as { url?: unknown } | undefined) : undefined
   if (typeof first?.url !== 'string') throw new Error('The try-on model sent back no picture')
@@ -53,13 +48,15 @@ function outputUrl(data: unknown): string {
 export async function tryOn(avatarUrl: string, steps: readonly TryOnStep[], token: string, onStep: (index: number) => void): Promise<Blob> {
   if (steps.length === 0) throw new Error('This outfit has nothing the model can put on you')
   const hfToken = asToken(token)
+  // Every garment is lifted off its background before anything is sent, so a bad photo fails here, for free.
+  const garments = await Promise.all(steps.map((step) => garmentOnWhite(step.item.source.photoUrl)))
   const client = await Client.connect(SPACE, hfToken === undefined ? {} : { token: hfToken })
   let person = await onWhite(avatarUrl)
   for (const [index, step] of steps.entries()) {
     onStep(index)
     const result = await client.predict(ENDPOINT, {
       src_image_path: handle_file(person),
-      ref_image_path: handle_file(await photoBlob(step.item.source.photoUrl)),
+      ref_image_path: handle_file(garments[index]!),
       ref_acceleration: true,
       step: STEPS,
       scale: GUIDANCE,

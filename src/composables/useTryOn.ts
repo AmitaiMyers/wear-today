@@ -48,7 +48,11 @@ export function useTryOn(items: Ref<readonly ClothingItem[]>) {
       })
       .catch((e: Error) => {
         state.value = 'failed'
-        problem.value = e.message
+        problem.value = /quota/i.test(e.message)
+          ? closet.state.settings.tryOnToken === ''
+            ? "Hugging Face's free GPU time for visitors without an account has run out. Add your own free Hugging Face token in Me."
+            : "Your Hugging Face GPU time for today has run out. It refills over the day."
+          : e.message
       })
     progress.value = ''
   }
